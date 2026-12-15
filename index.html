@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GES – Groupe Énergie Solution</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--navy:#123A5A;--orange:#F39A2B;--vert:#5BAA46;--bg:light-dark(#ffffff,#0c2235);--fond:light-dark(#eef3f6,#10293f);--ink:light-dark(#16283a,#e8eff5);--doux:light-dark(#4b5d6d,#a9bccd);--ligne:light-dark(#d5dee5,#234560);--carte:light-dark(#ffffff,#12304a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Montserrat,system-ui,sans-serif;line-height:1.08;margin:0 0 .5em;letter-spacing:-.01em}
+h2{font-size:clamp(28px,4vw,42px);font-weight:800}h3{font-size:19px;font-weight:700}
+p{margin:0 0 1em}a{color:inherit}
+.w{max-width:1240px;margin:0 auto;padding:0 20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:999px;font:700 16px Montserrat,sans-serif;text-decoration:none;border:0;cursor:pointer}
+.btn-o{background:var(--orange);color:#1b1200}.btn-l{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+html{scroll-padding-top:80px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff}
+header .w{display:flex;align-items:center;gap:24px;min-height:72px}
+.logo{display:flex;align-items:center;gap:8px;text-decoration:none;color:#fff}
+.logo b{font:900 30px/1 Montserrat,sans-serif;letter-spacing:-1px}.logo small{display:block;font:700 9.5px/1.2 Montserrat,sans-serif;letter-spacing:.5px;opacity:.85}
+nav{display:flex;gap:22px;margin-left:auto;font-weight:600;font-size:15px}
+nav a{text-decoration:none;opacity:.9}nav a:hover{opacity:1;text-decoration:underline;text-underline-offset:6px}
+header .btn{min-height:44px;padding:0 18px;font-size:14.5px}
+@media(max-width:860px){nav{display:none}header .btn{margin-left:auto}}
+</style>
+<header><div class="w">
+  <a class="logo" href="#haut" aria-label="GES, Groupe Énergie Solution, accueil">
+    <svg width="44" height="41" viewBox="0 0 140 130" aria-hidden="true"><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><path d="M16 66 L70 18 L124 66" stroke-width="11"/><path d="M100 40 V22 H113 V52" stroke-width="10"/><path d="M30 56 V118 H112 V90" stroke-width="11"/></g><path d="M62 110 C44 106 37 91 41 77 C45 64 57 57 59 42 C70 52 75 65 71 78 C69 86 64 93 66 104 Z" fill="#F7A84A"/><path d="M70 110 C88 106 99 92 97 73 C96 63 90 57 93 48 C77 54 65 68 65 87 C65 97 67 105 70 110 Z" fill="#6CC255"/><path d="M70 108 C74 91 81 75 91 59" fill="none" stroke="#123A5A" stroke-width="3" stroke-linecap="round"/></svg>
+    <span><b>GES</b><small>GROUPE ÉNERGIE SOLUTION</small></span>
+  </a>
+  <nav aria-label="Navigation principale"><a href="#solutions">Solutions</a><a href="#pour-qui">Particuliers et pros</a><a href="#aides">Aides</a><a href="#zone">Zone</a><a href="#faq">Questions</a></nav>
+  <a class="btn btn-o" href="#etude">Demander une étude</a>
+</div></header>
+
+<style>
+.hero{background:var(--navy);color:#fff;padding:40px 0 0;position:relative}
+.hero .w{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px;align-items:end}
+.hero h1{font-size:clamp(34px,5vw,54px);font-weight:900;margin-bottom:18px}
+.hero p.l{font-size:19px;color:#d4e1ec;max-width:34em}
+.hero .txt{padding-bottom:56px}
+.hero .ctas{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 22px}
+.puces{list-style:none;padding:0;margin:0;display:grid;gap:8px;color:#d4e1ec;font-size:15.5px}
+.puces li::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--vert);margin-right:10px}
+.maison{position:relative}
+.maison svg{display:block;width:100%;height:auto}
+.zonec{cursor:pointer}.zonec:hover .hl{opacity:.3}.zonec.on .hl{opacity:.45}
+.hl{opacity:0;transition:opacity .2s}
+.tag{font:700 13px Montserrat,sans-serif}
+@media(max-width:860px){.hero .w{grid-template-columns:minmax(0,1fr)}.hero .txt{padding-bottom:0}}
+</style>
+<section class="hero" id="haut">
+  <div class="w">
+    <div class="txt">
+      <h1>Une maison bien chauffée, qui consomme moins.</h1>
+      <p class="l">GES installe des pompes à chaleur et isole les maisons, les bureaux et les locaux professionnels partout en France, hors pourtour méditerranéen. Une seule équipe pour l'étude, les démarches d'aides et les travaux.</p>
+      <div class="ctas"><a class="btn btn-o" href="#etude">Demander une étude</a><a class="btn btn-l" href="#solutions">Voir les solutions</a></div>
+      <ul class="puces"><li>Visite technique chez vous avant tout devis</li><li>Aides déduites directement du devis</li><li>Travaux réalisés par des entreprises qualifiées RGE</li></ul>
+    </div>
+    <div class="maison">
+      <svg viewBox="0 0 720 470" role="img" aria-label="Maison en coupe : combles isolés, murs isolés par l'extérieur, pompe à chaleur dans le jardin, ballon d'eau chaude, radiateurs et sous-sol isolé. Touchez une partie pour voir la solution.">
+        <defs><pattern id="laine" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M0 7 Q3.5 0 7 7 T14 7" fill="none" stroke="#f6c46e" stroke-width="2"/></pattern></defs>
+        <rect x="0" y="410" width="720" height="60" fill="#0e3049"/>
+        <path d="M0 410 H720" stroke="#5BAA46" stroke-width="6"/>
+        <!-- sous-sol -->
+        <g class="zonec" data-z="soussol"><rect x="120" y="412" width="400" height="48" fill="#1b4466"/><rect class="hl" x="120" y="412" width="400" height="48" fill="#5BAA46" opacity="0"/><rect x="126" y="414" width="388" height="9" fill="url(#laine)"/><text class="tag" x="320" y="448" text-anchor="middle" fill="#fff">Sous-sol isolé</text></g>
+        <!-- murs ITE -->
+        <g class="zonec" data-z="ite"><rect x="104" y="210" width="20" height="200" fill="url(#laine)"/><rect x="516" y="210" width="20" height="200" fill="url(#laine)"/><rect class="hl" x="98" y="204" width="32" height="210" fill="#F39A2B" opacity="0"/><rect class="hl" x="510" y="204" width="32" height="210" fill="#F39A2B" opacity="0"/><text class="tag" x="60" y="300" text-anchor="middle" fill="#fff">Murs</text><text class="tag" x="60" y="317" text-anchor="middle" fill="#fff">isolés</text></g>
+        <rect x="124" y="210" width="392" height="200" fill="#f4f7fa"/>
+        <!-- combles -->
+        <g class="zonec" data-z="combles"><path d="M92 214 L320 52 L548 214 Z" fill="#1b4466"/><path d="M136 204 L320 74 L504 204 Z" fill="url(#laine)"/><path class="hl" d="M92 214 L320 52 L548 214 Z" fill="#F39A2B" opacity="0"/><text class="tag" x="320" y="168" text-anchor="middle" fill="#fff">Combles isolés</text></g>
+        <!-- pièces -->
+        <path d="M124 310 H516" stroke="#c9d6e0" stroke-width="5"/><path d="M330 214 V310 M300 310 V410" stroke="#c9d6e0" stroke-width="5"/>
+        <rect x="170" y="248" width="70" height="46" rx="4" fill="#bfe0f5" stroke="#123A5A" stroke-width="4"/><rect x="390" y="248" width="70" height="46" rx="4" fill="#bfe0f5" stroke="#123A5A" stroke-width="4"/>
+        <!-- radiateurs -->
+        <g class="zonec" data-z="air-eau"><g fill="#fff" stroke="#123A5A" stroke-width="3"><rect x="160" y="366" width="90" height="34" rx="4"/><rect x="380" y="366" width="90" height="34" rx="4"/></g><g stroke="#123A5A" stroke-width="3"><path d="M178 370v26M196 370v26M214 370v26M232 370v26M398 370v26M416 370v26M434 370v26M452 370v26"/></g><path d="M250 392 H300 M470 392 H580" stroke="#F39A2B" stroke-width="5" fill="none"/><rect class="hl" x="154" y="360" width="102" height="46" rx="6" fill="#F39A2B" opacity="0"/><rect class="hl" x="374" y="360" width="102" height="46" rx="6" fill="#F39A2B" opacity="0"/></g>
+        <!-- ballon -->
+        <g class="zonec" data-z="ballon"><rect x="318" y="330" width="40" height="72" rx="18" fill="#fff" stroke="#123A5A" stroke-width="4"/><path d="M328 352 h20 M328 366 h20" stroke="#F39A2B" stroke-width="4"/><rect class="hl" x="312" y="324" width="52" height="84" rx="20" fill="#5BAA46" opacity="0"/></g>
+        <!-- clim air/air -->
+        <g class="zonec" data-z="air-air"><rect x="384" y="222" width="86" height="20" rx="6" fill="#fff" stroke="#123A5A" stroke-width="3"/><path d="M398 250 q6 8 0 16 M418 250 q6 8 0 16 M438 250 q6 8 0 16" stroke="#7cc4ec" stroke-width="3" fill="none"/><rect class="hl" x="378" y="216" width="98" height="32" rx="8" fill="#5BAA46" opacity="0"/></g>
+        <!-- PAC extérieure -->
+        <g class="zonec" data-z="air-eau"><rect x="566" y="330" width="120" height="78" rx="8" fill="#fff" stroke="#123A5A" stroke-width="4"/><circle cx="610" cy="369" r="27" fill="#e5edf3" stroke="#123A5A" stroke-width="4"/><path d="M610 344 v50 M585 369 h50 M592 351 l36 36 M628 351 l-36 36" stroke="#123A5A" stroke-width="3"/><rect x="650" y="342" width="26" height="54" rx="3" fill="#123A5A"/><rect class="hl" x="560" y="324" width="132" height="90" rx="10" fill="#F39A2B" opacity="0"/><text class="tag" x="626" y="316" text-anchor="middle" fill="#fff">Pompe à chaleur</text></g>
+        <!-- arbre -->
+        <circle cx="690" cy="250" r="36" fill="#5BAA46"/><rect x="684" y="276" width="12" height="40" fill="#5BAA46"/>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<style>
+.fr{background:var(--fond);border-bottom:1px solid var(--ligne)}
+.fr .w{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding-top:16px;padding-bottom:16px;font-size:15px}
+.fr strong{font-family:Montserrat,sans-serif;color:var(--ink)}
+.fr a{font-weight:600}
+</style>
+<div class="fr"><div class="w"><strong>France Rénov'</strong><span>Avant de vous engager, le service public vous informe gratuitement pour préparer et sécuriser votre projet : <a href="https://france-renov.gouv.fr" rel="noopener">france-renov.gouv.fr</a></span></div></div>
+
+<style>
+.sec{padding:84px 0}
+.sec .intro{max-width:44em;color:var(--doux);font-size:18px;margin-bottom:36px}
+.sols{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:36px;align-items:start}
+.liste{display:grid;gap:8px}
+.liste button{all:unset;cursor:pointer;display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:14px;font:700 16px Montserrat,sans-serif;color:var(--ink);border:2px solid var(--ligne);min-height:44px}
+.liste button span{width:14px;height:14px;border-radius:50%;flex:none}
+.liste button[aria-selected=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.liste button:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.fiche{background:var(--fond);border-radius:24px;padding:36px;min-height:100%}
+.fiche h3{font-size:clamp(24px,3vw,32px);font-weight:800}
+.fiche .pour{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.fiche .pour span{background:var(--carte);border:1px solid var(--ligne);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:600}
+.fiche ul{padding-left:20px;margin:0 0 20px}.fiche li{margin-bottom:6px}
+@media(max-width:860px){.sols{grid-template-columns:minmax(0,1fr)}.liste{grid-template-columns:repeat(2,minmax(0,1fr))}.fiche{padding:24px}}
+</style>
+<section class="sec" id="solutions"><div class="w">
+  <h2>Nos solutions</h2>
+  <p class="intro">Touchez une partie de la maison en haut de page, ou choisissez ci-dessous : chaque solution s'adapte à votre logement ou à vos locaux.</p>
+  <div class="sols">
+    <div class="liste" role="tablist" aria-label="Solutions" id="liste"></div>
+    <div class="fiche" role="tabpanel" id="fiche" aria-live="polite"></div>
+  </div>
+</div></section>
+
+<style>
+.qui{background:var(--navy);color:#fff}
+.qui .intro{color:#c7d6e3}
+.deux{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.bloc{border-radius:24px;padding:34px;background:#0e2f4b}
+.bloc:nth-child(2){background:#1c4b6f}
+.bloc h3{font-size:26px;font-weight:800;color:#fff}
+.bloc ul{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:10px}
+.bloc li{padding-left:28px;position:relative}
+.bloc li::before{content:"";position:absolute;left:0;top:.45em;width:14px;height:14px;border-radius:4px;background:var(--orange)}
+.bloc:nth-child(2) li::before{background:var(--vert)}
+@media(max-width:760px){.deux{grid-template-columns:minmax(0,1fr)}.bloc{padding:24px}}
+</style>
+<section class="sec qui" id="pour-qui"><div class="w">
+  <h2>Particuliers et professionnels</h2>
+  <p class="intro">Une maison individuelle, un immeuble de bureaux ou un local d'activité n'ont pas les mêmes besoins ni les mêmes aides. On vous dit franchement ce qui vaut le coup chez vous.</p>
+  <div class="deux">
+    <div class="bloc"><h3>Particuliers</h3><p>Propriétaires d'une maison ou d'un appartement avec chauffage individuel.</p>
+      <ul><li>Remplacement d'une chaudière fioul ou gaz par une pompe à chaleur</li><li>Isolation des murs, des combles et du sous-sol</li><li>Montage des dossiers d'aides à votre place</li><li>Solutions de financement pour le reste à charge</li></ul></div>
+    <div class="bloc"><h3>Tertiaire et professionnels</h3><p>Bureaux, commerces, locaux d'activité, bâtiments de santé ou d'enseignement.</p>
+      <ul><li>Pompes à chaleur de forte puissance et systèmes air/air</li><li>Isolation des toitures, murs et planchers</li><li>Étude énergétique et dossier de primes CEE pour le tertiaire</li><li>Travaux planifiés pour ne pas gêner votre activité</li></ul></div>
+  </div>
+</div></section>
+
+<style>
+.etapes{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;counter-reset:e}
+.etapes li{counter-increment:e;border-top:5px solid var(--ligne);padding-top:16px}
+.etapes li:first-child{border-color:var(--orange)}.etapes li:last-child{border-color:var(--vert)}
+.etapes li::before{content:counter(e);display:block;font:900 34px/1 Montserrat,sans-serif;color:var(--navy);margin-bottom:10px}
+:root[data-theme=dark] .etapes li::before{color:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .etapes li::before{color:#fff}}
+.etapes h3{font-size:17px}.etapes p{color:var(--doux);font-size:15.5px}
+@media(max-width:900px){.etapes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.etapes{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="sec" id="etapes"><div class="w">
+  <h2>Comment ça se passe</h2>
+  <p class="intro">De la première visite à la mise en service, vous avez un seul interlocuteur.</p>
+  <ol class="etapes">
+    <li><h3>Visite technique</h3><p>Un technicien vient chez vous : surface, isolation, chauffage actuel, compteur.</p></li>
+    <li><h3>Étude et devis</h3><p>On dimensionne l'installation et on vous remet un devis détaillé, aides déduites.</p></li>
+    <li><h3>Dossiers d'aides</h3><p>On monte les demandes d'aides avant le début des travaux.</p></li>
+    <li><h3>Travaux</h3><p>Pose par une équipe qualifiée RGE, en général en une à trois journées.</p></li>
+    <li><h3>Mise en service et suivi</h3><p>Réglages, explications, puis entretien annuel si vous le souhaitez.</p></li>
+  </ol>
+</div></section>
+
+<style>
+.aides{background:var(--fond)}
+.trois{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.trois div{background:var(--carte);border-radius:20px;padding:26px;border:1px solid var(--ligne)}
+.trois h3{font-size:20px}.trois p{color:var(--doux);margin:0}
+.note{margin-top:22px;font-size:14px;color:var(--doux)}
+@media(max-width:860px){.trois{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="sec aides" id="aides"><div class="w">
+  <h2>Les aides, on s'en occupe</h2>
+  <p class="intro">Le montant dépend de vos revenus, de votre logement et des travaux. On le calcule avec vous lors de la visite, et il apparaît noir sur blanc sur le devis.</p>
+  <div class="trois" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    <div><h3>Primes CEE</h3><p>Les certificats d'économies d'énergie, pour les particuliers comme pour les professionnels. Déduites directement du devis.</p></div>
+    <div><h3>Éco-prêt à taux zéro</h3><p>Un prêt sans intérêts auprès de votre banque pour financer le reste à charge, sans condition de revenus.</p></div>
+  </div>
+  <p class="note">Aides versées sous réserve d'éligibilité et de l'accord des organismes qui les instruisent. Un crédit vous engage et doit être remboursé. Vérifiez vos capacités de remboursement avant de vous engager.</p>
+</div></section>
+
+<style>
+.zone .note{margin-top:14px;font-size:14px;color:var(--doux)}
+.zone .w{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,6fr);gap:40px;align-items:center}
+.carte{width:100%;height:auto;display:block}
+.deps{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.deps span{border:2px solid var(--ligne);border-radius:999px;padding:4px 12px;font-weight:600;font-size:14.5px}
+@media(max-width:860px){.zone .w{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="sec zone" id="zone"><div class="w">
+  <div>
+    <h2>On intervient partout en France</h2>
+    <p class="intro">Toute la France métropolitaine en zones climatiques H1 et H2, c'est-à-dire partout sauf le pourtour méditerranéen et la Corse. Ce sont les régions où une pompe à chaleur et une bonne isolation font le plus baisser la facture.</p>
+    <div class="deps"><span>Nord, Est, Centre et Île-de-France (H1)</span><span>Ouest et Sud-Ouest (H2)</span></div>
+    <p class="note">Pas encore dans le Var, les Alpes-Maritimes, les Bouches-du-Rhône, le Gard, l'Hérault, l'Aude, les Pyrénées-Orientales et la Corse.</p>
+  </div>
+  <svg class="carte" viewBox="0 0 400 400" role="img" aria-label="Carte simplifiée de la France : zones H1 et H2 couvertes, pourtour méditerranéen et Corse non couverts">
+    <path d="M203 29 L224 40 L250 64 L265 70 L290 87 L313 100 L352 105 L342 131 L336 157 L319 164 L298 194 L298 209 L321 220 L316 238 L321 260 L319 275 L334 298 L319 309 L301 323 L278 316 L260 312 L232 316 L219 331 L223 348 L186 346 L160 334 L117 327 L97 314 L111 268 L115 231 L102 205 L89 186 L79 168 L56 153 L30 150 L21 127 L51 112 L79 120 L102 118 L102 98 L94 79 L111 81 L138 94 L145 88 L178 64 L183 38 Z" fill="#5BAA46" fill-opacity=".25" stroke="#5BAA46" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M203 29 L224 40 L250 64 L265 70 L290 87 L313 100 L352 105 L342 131 L336 157 L319 164 L298 194 L298 209 L321 220 L316 238 L321 260 L319 275 L283 279 L260 275 L242 268 L219 257 L199 238 L176 209 L153 179 L127 146 L104 120 L102 98 L94 79 L111 81 L138 94 L145 88 L178 64 L183 38 Z" fill="#F39A2B" fill-opacity=".28"/>
+    <path d="M334 298 L319 309 L301 323 L278 316 L260 312 L232 316 L219 331 L223 348 L194 347 L199 327 L219 305 L245 290 L270 290 L301 294 L319 286 Z" fill="#9aa8b4"/>
+    <path d="M382 327 L386 360 L377 387 L362 368 L364 342 Z" fill="#9aa8b4"/>
+    <circle cx="203" cy="111" r="7" fill="#123A5A"/><text x="203" y="99" text-anchor="middle" class="tag" fill="currentColor">Paris</text>
+    <text x="265" y="164" text-anchor="middle" class="tag" fill="currentColor">H1</text>
+    <text x="150" y="253" text-anchor="middle" class="tag" fill="currentColor">H2</text>
+    <text x="285" y="353" text-anchor="middle" class="tag" fill="currentColor">Non couvert</text>
+  </svg>
+</div></section>
+
+<style>
+.faq{background:var(--fond)}
+.faq details{background:var(--carte);border:1px solid var(--ligne);border-radius:16px;margin-bottom:10px;max-width:860px}
+.faq summary{cursor:pointer;padding:18px 22px;font:700 17px Montserrat,sans-serif;list-style:none;min-height:44px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";float:right;color:var(--orange);font-size:22px;line-height:1}
+.faq details[open] summary::after{content:"–"}
+.faq details p{padding:0 22px 18px;margin:0;color:var(--doux)}
+</style>
+<section class="sec faq" id="faq"><div class="w">
+  <h2>Vos questions</h2>
+  <div id="faql"></div>
+</div></section>
+
+<style>
+.form-sec{background:var(--navy);color:#fff}
+.form-sec .w{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px}
+.form-sec .intro{color:#c7d6e3}
+form{background:var(--bg);color:var(--ink);border-radius:24px;padding:30px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+label{display:grid;gap:6px;font-weight:600;font-size:15px}
+input,select,textarea{font:16px Figtree,sans-serif;padding:12px 14px;border-radius:12px;border:2px solid var(--ligne);background:var(--bg);color:var(--ink);min-height:48px;width:100%}
+.plein{grid-column:1/-1}
+.ok{font-weight:400;display:flex;gap:10px;align-items:flex-start}.ok input{min-height:0;width:22px;height:22px;flex:none;margin-top:2px}
+#merci{grid-column:1/-1;background:#e8f5e3;color:#1d4a12;border-radius:12px;padding:14px 16px;font-weight:600}
+@media(max-width:860px){.form-sec .w{grid-template-columns:minmax(0,1fr)}form{grid-template-columns:minmax(0,1fr);padding:22px}}
+</style>
+<section class="sec form-sec" id="etude"><div class="w">
+  <div>
+    <h2>Demandez votre étude</h2>
+    <p class="intro">Laissez vos coordonnées : un conseiller GES vous rappelle pour fixer la visite technique. L'étude ne vous engage à rien.</p>
+    <p>Par mail : <strong>contact@gesenergie.fr</strong></p>
+  </div>
+  <form id="f" novalidate>
+    <label>Vous êtes<select id="type"><option>Particulier</option><option>Professionnel</option></select></label>
+    <label>Projet<select id="projet"></select></label>
+    <label>Nom et prénom<input id="nom" autocomplete="name" required></label>
+    <label>Téléphone<input id="tel" type="tel" autocomplete="tel" required></label>
+    <label>Email<input id="mail" type="email" autocomplete="email"></label>
+    <label>Code postal<input id="cp" inputmode="numeric" maxlength="5" autocomplete="postal-code" required></label>
+    <label>Surface chauffée (m²)<input id="surf" inputmode="numeric" maxlength="4"></label>
+    <label>Personnes dans le foyer<select id="pers"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
+    <label class="plein">Revenu fiscal de référence du foyer (€)<input id="rfr" inputmode="numeric" placeholder="Il figure sur la 1re page de votre avis d'impôt"></label>
+    <label class="plein">Votre message (facultatif)<textarea id="msg" rows="3"></textarea></label>
+    <label class="ok plein"><input type="checkbox" id="accord" required> J'accepte d'être recontacté par GES au sujet de ma demande. Mes données ne sont utilisées que pour traiter cette demande.</label>
+    <div class="plein"><button class="btn btn-o" type="submit">Envoyer ma demande</button></div>
+    <p id="err" class="plein" role="alert" style="margin:0;color:#c0392b;font-weight:600"></p>
+  </form>
+</div></section>
+
+<style>
+footer{background:#0a2338;color:#b9cada;padding:48px 0 36px;font-size:14.5px}
+footer .w{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));gap:30px}
+footer h3{color:#fff;font-size:15px}footer a{color:#fff}
+footer ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.legal{grid-column:1/-1;border-top:1px solid #1f4260;padding-top:18px;font-size:13.5px}
+@media(max-width:760px){footer .w{grid-template-columns:minmax(0,1fr)}}
+</style>
+<footer><div class="w">
+  <div><a class="logo" href="#haut" style="color:#fff;text-decoration:none"><b style="font:900 28px Montserrat,sans-serif">GES</b></a><p style="margin-top:10px">Groupe Énergie Solution : pompes à chaleur et isolation pour particuliers et professionnels, partout en France hors pourtour méditerranéen.</p></div>
+  <div><h3>Solutions</h3><ul id="fsol"></ul></div>
+  <div><h3>Contact</h3><ul><li>contact@gesenergie.fr</li><li><a href="#etude">Demander une étude</a></li><li><a href="https://france-renov.gouv.fr" rel="noopener">France Rénov'</a></li></ul></div>
+  <p class="legal">GES – Groupe Énergie Solution · SIREN 930 601 737 · modifications en cours d'enregistrement · mentions légales complètes, assurance décennale et qualifications publiées dès réception du nouveau Kbis. Travaux réalisés par des entreprises qualifiées RGE, nommées sur chaque devis. Maquette, non publiée.</p>
+</div></footer>
+
+<script>
+{
+const S=[
+ {id:'air-eau',n:'Pompe à chaleur air/eau',c:'#F39A2B',p:['Maison','Tertiaire'],t:"Elle remplace une chaudière fioul, gaz ou électrique et alimente vos radiateurs ou votre plancher chauffant, ainsi que l'eau chaude.",l:["Dimensionnée d'après une vraie étude thermique de votre logement","Garde vos radiateurs existants dans la plupart des cas","Compatible avec les primes CEE"]},
+ {id:'air-air',n:'Pompe à chaleur air/air',c:'#7cc4ec',p:['Maison','Appartement','Bureaux'],t:"Pour les logements et locaux sans chauffage central : elle chauffe l'hiver et rafraîchit l'été.",l:["Unités murales discrètes, pièce par pièce","Idéale pour remplacer des convecteurs électriques","Très adaptée aux bureaux et commerces"]},
+ {id:'ballon',n:'Ballon thermodynamique',c:'#5BAA46',p:['Maison'],t:"Un chauffe-eau qui utilise la chaleur de l'air : il produit votre eau chaude en consommant bien moins qu'un ballon électrique classique.",l:["Remplace un cumulus électrique en une journée","Fonctionne seul ou avec une pompe à chaleur"]},
+ {id:'ite',n:"Isolation des murs par l'extérieur",c:'#F39A2B',p:['Maison','Immeuble','Tertiaire'],t:"Un isolant posé sur les façades puis recouvert d'un enduit : la maison garde sa chaleur et change de visage.",l:["Supprime la plupart des ponts thermiques","Aucune perte de surface à l'intérieur","Rénove la façade en même temps"]},
+ {id:'iti',n:"Isolation des murs par l'intérieur",c:'#F39A2B',p:['Maison','Appartement'],t:"Quand la façade ne peut pas être touchée, on isole les murs depuis l'intérieur, pièce par pièce.",l:["Solution pour les façades protégées ou mitoyennes","Travaux possibles pièce par pièce"]},
+ {id:'combles',n:'Isolation des combles',c:'#F39A2B',p:['Maison','Tertiaire'],t:"Jusqu'à un tiers de la chaleur part par le toit : c'est souvent le premier poste à traiter.",l:["Combles perdus soufflés en une journée","Combles aménagés isolés sous rampants","Toitures-terrasses pour le tertiaire"]},
+ {id:'soussol',n:'Isolation du sous-sol',c:'#5BAA46',p:['Maison','Tertiaire'],t:"Un plafond de cave ou de garage isolé, et ce sont des sols moins froids au rez-de-chaussée.",l:["Pose rapide en plafond de sous-sol ou de vide sanitaire","Gain de confort immédiat au rez-de-chaussée"]}
+];
+const F=[
+ ["L'étude m'engage-t-elle ?","Non. La visite technique et le devis ne vous engagent à rien."],
+ ["Est-ce que je dois avancer les aides ?","Non. Les primes CEE sont déduites directement du devis : vous n'avancez pas leur montant."],
+ ["Ma maison convient-elle à une pompe à chaleur ?","Le technicien le vérifie sur place : isolation, émetteurs, puissance du compteur. Si une isolation est à faire avant, on vous le dit."],
+ ["Travaillez-vous pour les entreprises ?","Oui : bureaux, commerces, locaux d'activité, santé et enseignement. Les primes CEE pour le tertiaire ont leurs propres règles, que nous gérons pour vous."],
+ ["Qui réalise les travaux ?","Des équipes qualifiées RGE. L'entreprise qui pose est nommée sur votre devis."]
+];
+const $=s=>document.querySelector(s);
+const liste=$('#liste'),fiche=$('#fiche');
+liste.innerHTML=S.map(s=>`<button role="tab" id="t-${s.id}" aria-selected="false" data-id="${s.id}"><span style="background:${s.c}"></span>${s.n}</button>`).join('');
+$('#projet').innerHTML=S.map(s=>`<option>${s.n}</option>`).join('')+'<option>Je ne sais pas encore</option>';
+$('#fsol').innerHTML=S.map(s=>`<li><a href="#solutions" data-id="${s.id}">${s.n}</a></li>`).join('');
+$('#faql').innerHTML=F.map(q=>`<details><summary>${q[0]}</summary><p>${q[1]}</p></details>`).join('');
+function choisir(id,scroll){
+ const s=S.find(x=>x.id===id)||S[0];
+ liste.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.id===s.id));
+ fiche.innerHTML=`<h3>${s.n}</h3><div class="pour">${s.p.map(x=>`<span>${x}</span>`).join('')}</div><p>${s.t}</p><ul>${s.l.map(x=>`<li>${x}</li>`).join('')}</ul><a class="btn btn-o" href="#etude">Demander une étude</a>`;
+ document.querySelectorAll('.zonec').forEach(g=>g.classList.toggle('on',g.dataset.z===s.id));
+ $('#projet').value=s.n;
+ if(scroll)$('#solutions').scrollIntoView();
+}
+liste.addEventListener('click',e=>{const b=e.target.closest('button');if(b)choisir(b.dataset.id)});
+liste.addEventListener('keydown',e=>{if(!['ArrowDown','ArrowUp','ArrowRight','ArrowLeft'].includes(e.key))return;const bs=[...liste.querySelectorAll('button')];let i=bs.indexOf(document.activeElement);i=(i+(e.key==='ArrowDown'||e.key==='ArrowRight'?1:-1)+bs.length)%bs.length;bs[i].focus();choisir(bs[i].dataset.id);e.preventDefault()});
+document.querySelectorAll('.zonec').forEach(g=>{g.setAttribute('tabindex','0');g.setAttribute('role','button');g.addEventListener('click',()=>choisir(g.dataset.z,true));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choisir(g.dataset.z,true)}})});
+$('#fsol').addEventListener('click',e=>{const a=e.target.closest('a');if(a)choisir(a.dataset.id)});
+choisir('air-eau');
+$('#f').addEventListener('submit',e=>{
+ e.preventDefault();
+ const err=[];
+ if($('#nom').value.trim().length<2)err.push('votre nom');
+ if(!/^(?:\+33|0)\s*[1-9](?:[\s.-]*\d{2}){4}$/.test($('#tel').value.trim()))err.push('un numéro de téléphone valide');
+ if(!/^\d{5}$/.test($('#cp').value.trim()))err.push('votre code postal');
+ if(!$('#accord').checked)err.push("votre accord pour être recontacté");
+ $('#err').textContent=err.length?'Il manque '+err.join(', ')+'.':'';
+ if(err.length)return;
+ const cp=$('#cp').value.trim(),dep=cp.startsWith('20')?'2A':cp.slice(0,2);
+ const H3=['06','11','13','2A','2B','30','34','66','83'];
+ const IDF=['75','77','78','91','92','93','94','95'];
+ // Plafonds de revenus 2026 (grille bleu/jaune/violet ; au-dessus = rose, non pris) : 1 à 5 personnes, puis par personne en plus
+ const P=IDF.includes(dep)?[40851,60051,71846,84562,96817,12257]:[31185,45842,55196,64550,73907,9357];
+ const n=+$('#pers').value,rfr=+$('#rfr').value.replace(/\D/g,'');
+ const plafond=n<=5?P[n-1]:P[4]+(n-5)*P[5];
+ let txt;
+ if(H3.includes(dep))txt="Merci pour votre demande. Nous n'intervenons pas encore dans votre département : nous ne pourrons pas vous accompagner pour le moment.";
+ else if(rfr>0&&rfr>plafond)txt="Merci pour votre demande. D'après le revenu indiqué, votre foyer dépasse les plafonds de revenus que nous prenons en charge : nous ne pouvons pas vous proposer d'accompagnement pour le moment.";
+ else txt="Demande enregistrée. Un conseiller GES vous rappelle pour fixer la visite technique.";
+ const ok=txt.startsWith('Demande');
+ if(ok){
+  const v=id=>{const e=document.getElementById(id);return e?(e.options?e.options[e.selectedIndex].text:e.value).trim():''};
+  const corps=['Nom : '+v('nom'),'Téléphone : '+v('tel'),'Email : '+v('mail'),'Code postal : '+v('cp'),'Logement : '+v('type'),'Surface chauffée : '+v('surf'),'Personnes au foyer : '+v('pers'),'Revenu fiscal : '+v('rfr'),'Projet : '+v('projet'),'Message : '+v('msg')].join('\n');
+  location.href='mailto:contact@gesenergie.fr?subject='+encodeURIComponent('Demande d\'étude – '+v('nom')+' ('+cp+')')+'&body='+encodeURIComponent(corps);
+  txt="Votre messagerie s'ouvre avec votre demande déjà remplie : il vous reste à cliquer sur « Envoyer ». Si rien ne s'ouvre, écrivez-nous à contact@gesenergie.fr.";
+ }
+ const m=document.createElement('p');m.id='merci';m.textContent=txt;
+ $('#f').replaceChildren(m);
+});
+}
+</script>
+</body>
+</html>
