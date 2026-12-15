@@ -1,0 +1,699 @@
+/**
+ * CRM GES – Groupe Énergie Solution
+ * Application Google Apps Script : les données restent dans le Google Sheets privé du compte GES.
+ * Rôles : pdg, telepro, regie. Un mot de passe par personne, journal des connexions.
+ */
+
+const TZ = 'Europe/Paris';
+const SESSION_H = 12;            // durée d'une session
+const MAX_ECHECS = 5;            // essais avant blocage
+const BLOCAGE_MIN = 15;          // durée du blocage
+const DEP_H3 = ['06', '11', '13', '2A', '2B', '30', '34', '66', '83'];
+const DEP_IDF = ['75', '77', '78', '91', '92', '93', '94', '95'];
+
+const FEUILLES = {
+  Utilisateurs: ['id', 'nom', 'email', 'role', 'regieId', 'sel', 'hash', 'actif', 'codeActivation', 'codeExpire', 'echecs', 'bloqueJusqua', 'derniereConnexion', 'cree'],
+  Sessions: ['token', 'userId', 'expire', 'cree'],
+  Connexions: ['date', 'userId', 'nom', 'role', 'resultat', 'detail'],
+  Regies: ['id', 'nom', 'contact', 'telephone', 'email', 'actif', 'cree'],
+  Dossiers: ['id', 'cree', 'creePar', 'source', 'fournisseurLead', 'canalDemande', 'dateDemande', 'preuveDemande', 'regieId', 'teleproId',
+    'civilite', 'nom', 'prenom', 'telephone', 'email', 'adresse', 'cp', 'ville', 'dep', 'zone',
+    'nbPersonnes', 'rfr', 'couleur', 'surface', 'chauffage', 'emetteurs', 'maisonPlus2ans', 'proprietaireOccupant',
+    'etape', 'dateEtape', 'dateVisite', 'datePose', 'pieces', 'notes', 'maj', 'majPar'],
+  Appels: ['id', 'dossierId', 'date', 'userId', 'nom', 'resultat', 'note'],
+  Alertes: ['id', 'dossierId', 'regieId', 'message', 'creePar', 'cree', 'vue', 'vueLe', 'resolue'],
+  Journal: ['date', 'userId', 'nom', 'action', 'dossierId', 'detail'],
+  Reglages: ['cle', 'valeur', 'aide']
+};
+
+const REGLAGES_DEFAUT = [
+  ['etapes', JSON.stringify(['Nouveau', 'À rappeler', 'Qualifié', 'Visite programmée', 'Visite faite', 'Devis signé', 'Pose planifiée', 'Posée', 'Dossier CEE déposé', 'Prime payée', 'Commission payée', 'Perdu / refusé']),
+    'Liste des étapes, dans l\'ordre (format JSON). Modifiable sans toucher au code.'],
+  ['etapePose', 'Posée', 'Étape qui compte une pose pour les commissions.'],
+  ['pieces', JSON.stringify([
+    { id: 'preuve', nom: 'Preuve de la demande du client', aPartirDe: 'Nouveau' },
+    { id: 'impot', nom: 'Avis d\'impôt (revenu fiscal)', aPartirDe: 'Qualifié' },
+    { id: 'identite', nom: 'Pièce d\'identité', aPartirDe: 'Qualifié' },
+    { id: 'propriete', nom: 'Taxe foncière ou titre de propriété', aPartirDe: 'Qualifié' },
+    { id: 'photosAvant', nom: 'Photos avant travaux', aPartirDe: 'Visite faite' },
+    { id: 'devis', nom: 'Devis signé', aPartirDe: 'Devis signé' },
+    { id: 'attestation', nom: 'Attestation sur l\'honneur CEE', aPartirDe: 'Posée' },
+    { id: 'facture', nom: 'Facture', aPartirDe: 'Posée' },
+    { id: 'photosApres', nom: 'Photos après travaux', aPartirDe: 'Posée' }
+  ]), 'Pièces du dossier et étape à partir de laquelle chacune est exigée (format JSON).'],
+  ['commissions', JSON.stringify({
+    bleu: [2000, 2250, 2500], jaune: [1500, 1750, 2000], violet: [1000, 1250, 1500], rose: [0, 0, 0],
+    paliers: [1, 5, 10]
+  }), 'Commission HT par pose selon la couleur et le rang de la pose dans le mois (1re à 4e, 5e à 9e, dès la 10e).'],
+  ['plafonds', JSON.stringify({
+    horsIdf: { bleu: [17363, 25393, 30540, 35676, 40835, 5151], jaune: [22259, 32553, 39148, 45735, 52348, 6598], violet: [31185, 45842, 55196, 64550, 73907, 9357] },
+    idf: { bleu: [24031, 35270, 42357, 49455, 56580, 7116], jaune: [29253, 42933, 51564, 60208, 68877, 8663], violet: [40851, 60051, 71846, 84562, 96817, 12257] }
+  }), 'Plafonds de revenus 2026 (1 à 5 personnes, puis par personne en plus). À mettre à jour chaque 1er janvier.'],
+  ['sources', JSON.stringify(['Site gesenergie.fr', 'Régie partenaire', 'Lead acheté', 'Pub Meta', 'Pub Google', 'Appel entrant', 'Recommandation', 'Autre']), 'Origines possibles d\'un client.'],
+  ['resultatsAppel', JSON.stringify(['Pas de réponse', 'Messagerie', 'À rappeler', 'Qualifié', 'Pas intéressé', 'Hors critères', 'Faux numéro', 'Demande à ne plus être appelé']), 'Résultats possibles d\'un appel.'],
+  ['dossierDrive', '', 'Identifiant du dossier Google Drive des pièces (rempli automatiquement).'],
+  ['formulaireActif', 'oui', 'Accepter les demandes envoyées par le site (oui / non).']
+];
+
+/* ---------- Installation ---------- */
+
+function installer() {
+  const ss = SpreadsheetApp.getActive();
+  Object.keys(FEUILLES).forEach(nom => {
+    let sh = ss.getSheetByName(nom);
+    if (!sh) sh = ss.insertSheet(nom);
+    const ent = FEUILLES[nom];
+    sh.getRange(1, 1, 1, ent.length).setValues([ent]).setFontWeight('bold').setBackground('#123A5A').setFontColor('#ffffff');
+    sh.setFrozenRows(1);
+  });
+  const reg = ss.getSheetByName('Reglages');
+  const existants = reg.getLastRow() > 1 ? reg.getRange(2, 1, reg.getLastRow() - 1, 1).getValues().map(r => r[0]) : [];
+  REGLAGES_DEFAUT.forEach(r => { if (!existants.includes(r[0])) reg.appendRow(r); });
+  const def = ss.getSheetByName('Feuille 1') || ss.getSheetByName('Sheet1');
+  if (def && ss.getSheets().length > 1 && def.getLastRow() === 0) ss.deleteSheet(def);
+  if (!reglage_('dossierDrive')) {
+    const dossier = DriveApp.createFolder('CRM GES – pièces des dossiers');
+    setReglage_('dossierDrive', dossier.getId());
+  }
+  return 'Installation terminée.';
+}
+
+/* ---------- Web app ---------- */
+
+function doGet() {
+  return HtmlService.createTemplateFromFile('Index').evaluate()
+    .setTitle('CRM GES')
+    .setFaviconUrl('https://gesenergie.fr/favicon-96.png')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
+}
+
+/** Demandes envoyées par le formulaire du site gesenergie.fr */
+function doPost(e) {
+  try {
+    if (reglage_('formulaireActif') !== 'oui') return json_({ ok: false });
+    const p = e.parameter || {};
+    if (p.site_web) return json_({ ok: true }); // piège à robots
+    if (!p.nom || !p.telephone) return json_({ ok: false, erreur: 'Nom et téléphone obligatoires.' });
+    if (p.consentement !== 'oui') return json_({ ok: false, erreur: 'Consentement manquant.' });
+    const cache = CacheService.getScriptCache();
+    const cle = 'post_' + String(p.telephone).replace(/\D/g, '');
+    if (cache.get(cle)) return json_({ ok: true, doublon: true });
+    cache.put(cle, '1', 600);
+    const maintenant = new Date();
+    const d = {
+      source: 'Site gesenergie.fr', canalDemande: 'Formulaire du site', dateDemande: maintenant,
+      preuveDemande: 'Formulaire gesenergie.fr envoyé le ' + fmt_(maintenant) + ' – case de consentement cochée' + (p.page ? ' – page ' + p.page : ''),
+      nom: p.nom, prenom: p.prenom || '', telephone: p.telephone, email: p.email || '', cp: p.cp || '', ville: p.ville || '',
+      nbPersonnes: p.personnes || '', rfr: p.rfr || '', surface: p.surface || '', chauffage: p.chauffage || '',
+      notes: [p.projet ? 'Projet : ' + p.projet : '', p.message ? 'Message : ' + p.message : '', p.type ? 'Logement : ' + p.type : ''].filter(Boolean).join('\n')
+    };
+    const id = creerDossierInterne_(d, { id: 'site', nom: 'Site gesenergie.fr', role: 'systeme' });
+    try { MailApp.sendEmail('contact@gesenergie.fr', 'Nouvelle demande site – ' + d.nom + ' (' + (d.cp || '?') + ')', 'Nouvelle demande enregistrée dans le CRM GES : ' + id + '\nOuvrez le CRM pour la traiter.'); } catch (err) { }
+    return json_({ ok: true });
+  } catch (err) {
+    return json_({ ok: false, erreur: 'Erreur serveur.' });
+  }
+}
+
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+/* ---------- Outils feuilles ---------- */
+
+function sh_(nom) { return SpreadsheetApp.getActive().getSheetByName(nom); }
+
+function lire_(nom) {
+  const sh = sh_(nom), ent = FEUILLES[nom];
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  return sh.getRange(2, 1, n, ent.length).getValues().map((r, i) => {
+    const o = { _ligne: i + 2 };
+    ent.forEach((k, j) => o[k] = r[j]);
+    return o;
+  });
+}
+
+function ajouter_(nom, o) {
+  const ent = FEUILLES[nom];
+  sh_(nom).appendRow(ent.map(k => o[k] === undefined ? '' : o[k]));
+}
+
+function ecrire_(nom, ligne, o) {
+  const ent = FEUILLES[nom];
+  sh_(nom).getRange(ligne, 1, 1, ent.length).setValues([ent.map(k => o[k] === undefined ? '' : o[k])]);
+}
+
+function reglage_(cle) {
+  const r = lire_('Reglages').find(x => x.cle === cle);
+  return r ? r.valeur : '';
+}
+function reglageJson_(cle) { try { return JSON.parse(reglage_(cle)); } catch (e) { return null; } }
+function setReglage_(cle, valeur) {
+  const r = lire_('Reglages').find(x => x.cle === cle);
+  if (r) { r.valeur = valeur; ecrire_('Reglages', r._ligne, r); } else ajouter_('Reglages', { cle, valeur, aide: '' });
+}
+
+function uid_(prefixe) { return prefixe + Utilities.getUuid().replace(/-/g, '').slice(0, 10).toUpperCase(); }
+function fmt_(d) { return d ? Utilities.formatDate(new Date(d), TZ, 'dd/MM/yyyy HH:mm') : ''; }
+function verrou_(fn) {
+  const l = LockService.getScriptLock();
+  l.waitLock(20000);
+  try { return fn(); } finally { l.releaseLock(); }
+}
+
+/* ---------- Mots de passe et sessions ---------- */
+
+function hacher_(mdp, sel) {
+  let h = sel + '|' + mdp;
+  for (let i = 0; i < 2000; i++) {
+    h = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, h + sel, Utilities.Charset.UTF_8));
+  }
+  return h;
+}
+
+function mdpValide_(mdp) {
+  if (!mdp || mdp.length < 10) return 'Le mot de passe doit faire au moins 10 caractères.';
+  if (!/[0-9]/.test(mdp) || !/[A-Za-zÀ-ÿ]/.test(mdp)) return 'Le mot de passe doit contenir des lettres et des chiffres.';
+  return '';
+}
+
+function journalConnexion_(u, resultat, detail) {
+  ajouter_('Connexions', { date: new Date(), userId: u ? u.id : '', nom: u ? u.nom : '', role: u ? u.role : '', resultat, detail: detail || '' });
+}
+
+function journal_(u, action, dossierId, detail) {
+  ajouter_('Journal', { date: new Date(), userId: u.id, nom: u.nom, action, dossierId: dossierId || '', detail: detail || '' });
+}
+
+/** Premier lancement : y a-t-il déjà un compte ? */
+function etatInstallation() {
+  if (!sh_('Utilisateurs')) installer();
+  return { premierCompte: lire_('Utilisateurs').length === 0 };
+}
+
+/** Création du tout premier compte PDG (uniquement si aucun compte n'existe). */
+function creerPremierPdg(nom, email, mdp) {
+  return verrou_(() => {
+    if (lire_('Utilisateurs').length > 0) throw new Error('Un compte existe déjà.');
+    const err = mdpValide_(mdp); if (err) throw new Error(err);
+    email = String(email || '').trim().toLowerCase();
+    if (!nom || !/^\S+@\S+\.\S+$/.test(email)) throw new Error('Nom et email obligatoires.');
+    const sel = Utilities.getUuid();
+    const u = { id: uid_('U'), nom, email, role: 'pdg', regieId: '', sel, hash: hacher_(mdp, sel), actif: true, echecs: 0, cree: new Date() };
+    ajouter_('Utilisateurs', u);
+    journalConnexion_(u, 'compte créé', 'Premier compte PDG');
+    return true;
+  });
+}
+
+function connexion(email, mdp) {
+  email = String(email || '').trim().toLowerCase();
+  return verrou_(() => {
+    const u = lire_('Utilisateurs').find(x => String(x.email).toLowerCase() === email);
+    if (!u || !u.actif || !u.hash) { journalConnexion_(u || { id: '', nom: email, role: '' }, 'échec', 'compte inconnu ou inactif'); throw new Error('Email ou mot de passe incorrect.'); }
+    if (u.bloqueJusqua && new Date(u.bloqueJusqua) > new Date()) { journalConnexion_(u, 'refusé', 'compte bloqué'); throw new Error('Trop d\'essais. Réessayez dans ' + BLOCAGE_MIN + ' minutes.'); }
+    if (hacher_(mdp, u.sel) !== u.hash) {
+      u.echecs = Number(u.echecs || 0) + 1;
+      if (u.echecs >= MAX_ECHECS) { u.bloqueJusqua = new Date(Date.now() + BLOCAGE_MIN * 60000); u.echecs = 0; }
+      ecrire_('Utilisateurs', u._ligne, u);
+      journalConnexion_(u, 'échec', 'mauvais mot de passe');
+      throw new Error('Email ou mot de passe incorrect.');
+    }
+    u.echecs = 0; u.bloqueJusqua = ''; u.derniereConnexion = new Date();
+    ecrire_('Utilisateurs', u._ligne, u);
+    const token = Utilities.getUuid() + Utilities.getUuid();
+    ajouter_('Sessions', { token, userId: u.id, expire: new Date(Date.now() + SESSION_H * 3600000), cree: new Date() });
+    CacheService.getScriptCache().put('s_' + token, u.id, SESSION_H * 3600);
+    journalConnexion_(u, 'connexion', '');
+    return { token, moi: publicUser_(u) };
+  });
+}
+
+function activerCompte(email, code, mdp) {
+  email = String(email || '').trim().toLowerCase();
+  return verrou_(() => {
+    const u = lire_('Utilisateurs').find(x => String(x.email).toLowerCase() === email);
+    if (!u || !u.actif || !u.codeActivation || String(u.codeActivation) !== String(code).trim() || new Date(u.codeExpire) < new Date()) {
+      journalConnexion_(u || { nom: email }, 'échec', 'activation refusée');
+      throw new Error('Code d\'activation incorrect ou expiré. Demandez-en un nouveau à la direction.');
+    }
+    const err = mdpValide_(mdp); if (err) throw new Error(err);
+    u.sel = Utilities.getUuid(); u.hash = hacher_(mdp, u.sel); u.codeActivation = ''; u.codeExpire = '';
+    ecrire_('Utilisateurs', u._ligne, u);
+    journalConnexion_(u, 'mot de passe défini', '');
+    return true;
+  });
+}
+
+function deconnexion(token) {
+  CacheService.getScriptCache().remove('s_' + token);
+  const s = lire_('Sessions').find(x => x.token === token);
+  if (s) { s.expire = new Date(); ecrire_('Sessions', s._ligne, s); }
+  return true;
+}
+
+function utilisateur_(token) {
+  if (!token) throw new Error('SESSION');
+  let id = CacheService.getScriptCache().get('s_' + token);
+  if (!id) {
+    const s = lire_('Sessions').find(x => x.token === token && new Date(x.expire) > new Date());
+    if (!s) throw new Error('SESSION');
+    id = s.userId;
+  }
+  const u = lire_('Utilisateurs').find(x => x.id === id);
+  if (!u || !u.actif) throw new Error('SESSION');
+  return u;
+}
+
+function exiger_(u, roles) { if (!roles.includes(u.role)) throw new Error('Accès refusé.'); }
+
+function publicUser_(u) {
+  return { id: u.id, nom: u.nom, email: u.email, role: u.role, regieId: u.regieId, actif: u.actif === true || u.actif === 'TRUE',
+    derniereConnexion: fmt_(u.derniereConnexion), activationEnCours: !!u.codeActivation, sansMotDePasse: !u.hash };
+}
+
+/* ---------- Règles métier ---------- */
+
+function departement_(cp) {
+  cp = String(cp || '').replace(/\s/g, '');
+  if (!/^\d{5}$/.test(cp)) return '';
+  if (cp.startsWith('20')) return Number(cp) < 20200 ? '2A' : '2B';
+  if (/^9[78]/.test(cp)) return cp.slice(0, 3);
+  return cp.slice(0, 2);
+}
+
+function zone_(dep) {
+  if (!dep) return '';
+  if (DEP_H3.includes(dep)) return 'H3';
+  if (/^97/.test(dep)) return 'Outre-mer';
+  return 'H1/H2';
+}
+
+function couleur_(dep, nb, rfr) {
+  nb = Number(nb); rfr = Number(String(rfr).replace(/[^\d.]/g, ''));
+  if (!dep || !nb || !rfr) return '';
+  const p = reglageJson_('plafonds')[DEP_IDF.includes(dep) ? 'idf' : 'horsIdf'];
+  const plafond = t => nb <= 5 ? t[nb - 1] : t[4] + (nb - 5) * t[5];
+  if (rfr <= plafond(p.bleu)) return 'bleu';
+  if (rfr <= plafond(p.jaune)) return 'jaune';
+  if (rfr <= plafond(p.violet)) return 'violet';
+  return 'rose';
+}
+
+function completer_(d) {
+  d.dep = departement_(d.cp);
+  d.zone = zone_(d.dep);
+  const c = couleur_(d.dep, d.nbPersonnes, d.rfr);
+  if (c) d.couleur = c;
+  return d;
+}
+
+function piecesManquantes_(d) {
+  const etapes = reglageJson_('etapes') || [];
+  const pieces = reglageJson_('pieces') || [];
+  let p = {}; try { p = JSON.parse(d.pieces || '{}'); } catch (e) { }
+  const rang = etapes.indexOf(d.etape);
+  return pieces.filter(x => {
+    const r = etapes.indexOf(x.aPartirDe);
+    return r >= 0 && rang >= r && !(p[x.id] && p[x.id].statut === 'validée') && d.etape !== 'Perdu / refusé';
+  }).map(x => ({ id: x.id, nom: x.nom, statut: p[x.id] ? p[x.id].statut : 'manquante' }));
+}
+
+/** Les télépros ne peuvent appeler que des personnes qui ont demandé à être rappelées. */
+function peutAppeler_(d, appels) {
+  const raisons = [];
+  if (!d.preuveDemande || !d.dateDemande) raisons.push('Aucune preuve que la personne a demandé à être rappelée : appel interdit.');
+  const derniers = appels.filter(a => a.dossierId === d.id);
+  if (derniers.some(a => a.resultat === 'Demande à ne plus être appelé')) raisons.push('La personne a demandé à ne plus être appelée.');
+  const il30j = Date.now() - 30 * 86400000;
+  const recents = derniers.filter(a => new Date(a.date).getTime() > il30j && a.resultat !== 'Note');
+  if (recents.length >= 4) raisons.push('4 tentatives déjà faites sur les 30 derniers jours.');
+  const now = new Date();
+  const jour = Number(Utilities.formatDate(now, TZ, 'u')); // 1 = lundi
+  const hm = Number(Utilities.formatDate(now, TZ, 'H')) + Number(Utilities.formatDate(now, TZ, 'm')) / 60;
+  if (jour > 5 || !((hm >= 10 && hm < 13) || (hm >= 14 && hm < 20))) raisons.push('Hors créneau : appels en semaine, 10 h-13 h et 14 h-20 h.');
+  return { ok: raisons.length === 0, raisons, tentatives30j: recents.length };
+}
+
+/** Commissions du mois d'une régie : rang de chaque pose dans le mois, puis palier selon la couleur. */
+function commissionsRegie_(regieId, dossiers, mois) {
+  const grille = reglageJson_('commissions');
+  const cle = mois || Utilities.formatDate(new Date(), TZ, 'yyyy-MM');
+  const poses = dossiers.filter(d => d.regieId === regieId && d.datePose && Utilities.formatDate(new Date(d.datePose), TZ, 'yyyy-MM') === cle)
+    .sort((a, b) => new Date(a.datePose) - new Date(b.datePose) || String(a.id).localeCompare(String(b.id)));
+  let total = 0;
+  const lignes = poses.map((d, i) => {
+    const rang = i + 1;
+    const palier = rang >= grille.paliers[2] ? 2 : rang >= grille.paliers[1] ? 1 : 0;
+    const montant = d.couleur && grille[d.couleur] ? grille[d.couleur][palier] : 0;
+    total += montant;
+    return { id: d.id, client: (d.prenom + ' ' + d.nom).trim(), couleur: d.couleur, datePose: fmt_(d.datePose).slice(0, 10), rang, palier: palier + 1, montant };
+  });
+  const n = poses.length;
+  const prochain = n + 1 < grille.paliers[1] ? grille.paliers[1] : n + 1 < grille.paliers[2] ? grille.paliers[2] : null;
+  return { mois: cle, poses: n, total, lignes, prochainPalierA: prochain, posesAvantPalier: prochain ? prochain - (n + 1) : 0 };
+}
+
+/* ---------- Données vues par chacun ---------- */
+
+function dossiersVisibles_(u) {
+  const tous = lire_('Dossiers');
+  if (u.role === 'pdg') return tous;
+  if (u.role === 'regie') return tous.filter(d => d.regieId && d.regieId === u.regieId);
+  if (u.role === 'telepro') return tous.filter(d => !d.teleproId || d.teleproId === u.id);
+  return [];
+}
+
+function vueDossier_(d) {
+  const o = {};
+  FEUILLES.Dossiers.forEach(k => o[k] = d[k] instanceof Date ? fmt_(d[k]) : d[k]);
+  o.manquantes = piecesManquantes_(d);
+  return o;
+}
+
+/** Tout ce dont l'écran a besoin au chargement. */
+function charger(token) {
+  const u = utilisateur_(token);
+  const regies = lire_('Regies').map(r => ({ id: r.id, nom: r.nom, contact: r.contact, telephone: r.telephone, email: r.email, actif: r.actif === true || r.actif === 'TRUE' }));
+  const dossiers = dossiersVisibles_(u);
+  const out = {
+    moi: publicUser_(u),
+    reglages: { etapes: reglageJson_('etapes'), pieces: reglageJson_('pieces'), sources: reglageJson_('sources'), resultatsAppel: reglageJson_('resultatsAppel'), commissions: reglageJson_('commissions'), etapePose: reglage_('etapePose') },
+    regies: u.role === 'pdg' ? regies : regies.filter(r => r.id === u.regieId).map(r => ({ id: r.id, nom: r.nom })),
+    dossiers: dossiers.map(vueDossier_)
+  };
+  if (u.role === 'pdg') {
+    out.utilisateurs = lire_('Utilisateurs').map(publicUser_);
+    out.connexions = lire_('Connexions').slice(-300).reverse().map(c => ({ date: fmt_(c.date), nom: c.nom, role: c.role, resultat: c.resultat, detail: c.detail }));
+    const tous = lire_('Dossiers');
+    out.commissions = regies.map(r => Object.assign({ regieId: r.id, regie: r.nom }, commissionsRegie_(r.id, tous)));
+    out.alertes = lire_('Alertes').filter(a => !a.resolue).map(vueAlerte_);
+  }
+  if (u.role === 'regie') {
+    out.commission = commissionsRegie_(u.regieId, lire_('Dossiers'));
+    out.alertes = lire_('Alertes').filter(a => a.regieId === u.regieId && !a.resolue).map(vueAlerte_);
+    // alertes automatiques : pièces manquantes
+    dossiers.forEach(d => {
+      const m = piecesManquantes_(d).filter(p => p.statut !== 'envoyée');
+      if (m.length) out.alertes.push({ id: 'AUTO-' + d.id, dossierId: d.id, message: 'Pièces à fournir : ' + m.map(p => p.nom + (p.statut === 'refusée' ? ' (refusée, à renvoyer)' : '')).join(', '), auto: true, vue: false });
+    });
+  }
+  if (u.role === 'telepro') {
+    const appels = lire_('Appels');
+    out.dossiers.forEach(d => { d.appel = peutAppeler_(d, appels); });
+  }
+  return out;
+}
+
+function vueAlerte_(a) { return { id: a.id, dossierId: a.dossierId, regieId: a.regieId, message: a.message, cree: fmt_(a.cree), vue: a.vue === true || a.vue === 'TRUE', vueLe: fmt_(a.vueLe) }; }
+
+/* ---------- Dossiers ---------- */
+
+const CHAMPS_EDITABLES = ['source', 'fournisseurLead', 'canalDemande', 'dateDemande', 'preuveDemande', 'civilite', 'nom', 'prenom', 'telephone', 'email', 'adresse', 'cp', 'ville',
+  'nbPersonnes', 'rfr', 'couleur', 'surface', 'chauffage', 'emetteurs', 'maisonPlus2ans', 'proprietaireOccupant', 'dateVisite', 'notes'];
+
+function creerDossierInterne_(data, u) {
+  return verrou_(() => {
+    const d = { id: uid_('D'), cree: new Date(), creePar: u.nom, etape: (reglageJson_('etapes') || ['Nouveau'])[0], dateEtape: new Date(), pieces: '{}', maj: new Date(), majPar: u.nom };
+    CHAMPS_EDITABLES.forEach(k => { if (data[k] !== undefined) d[k] = data[k]; });
+    if (data.regieId) d.regieId = data.regieId;
+    if (data.teleproId) d.teleproId = data.teleproId;
+    if (d.dateDemande && !(d.dateDemande instanceof Date)) d.dateDemande = new Date(d.dateDemande);
+    completer_(d);
+    ajouter_('Dossiers', d);
+    if (u.role !== 'systeme') journal_(u, 'création', d.id, d.source);
+    return d.id;
+  });
+}
+
+function creerDossier(token, data) {
+  const u = utilisateur_(token);
+  if (!data.nom || !data.telephone) throw new Error('Nom et téléphone obligatoires.');
+  if (!data.source) throw new Error('L\'origine du client est obligatoire.');
+  if (!data.preuveDemande || !data.dateDemande) throw new Error('Indiquez la preuve que le client a demandé à être contacté, et sa date.');
+  if (u.role === 'regie') { data.regieId = u.regieId; data.source = 'Régie partenaire'; data.teleproId = ''; }
+  if (u.role === 'telepro') data.teleproId = u.id;
+  return creerDossierInterne_(data, u);
+}
+
+function modifierDossier(token, id, data) {
+  const u = utilisateur_(token);
+  return verrou_(() => {
+    const d = dossiersVisibles_(u).find(x => x.id === id);
+    if (!d) throw new Error('Dossier introuvable.');
+    const champs = u.role === 'regie' ? CHAMPS_EDITABLES.filter(k => !['source', 'couleur'].includes(k)) : CHAMPS_EDITABLES;
+    const avant = JSON.stringify(champs.map(k => d[k]));
+    champs.forEach(k => { if (data[k] !== undefined) d[k] = data[k]; });
+    if (u.role === 'pdg') { if (data.regieId !== undefined) d.regieId = data.regieId; if (data.teleproId !== undefined) d.teleproId = data.teleproId; }
+    if (data.dateDemande && !(data.dateDemande instanceof Date)) d.dateDemande = new Date(data.dateDemande);
+    if (data.dateVisite) d.dateVisite = new Date(data.dateVisite);
+    completer_(d);
+    d.maj = new Date(); d.majPar = u.nom;
+    ecrire_('Dossiers', d._ligne, d);
+    if (avant !== JSON.stringify(champs.map(k => d[k]))) journal_(u, 'modification', id, '');
+    return vueDossier_(d);
+  });
+}
+
+function changerEtape(token, id, etape) {
+  const u = utilisateur_(token);
+  exiger_(u, ['pdg', 'telepro']);
+  return verrou_(() => {
+    const etapes = reglageJson_('etapes');
+    if (!etapes.includes(etape)) throw new Error('Étape inconnue.');
+    const d = dossiersVisibles_(u).find(x => x.id === id);
+    if (!d) throw new Error('Dossier introuvable.');
+    if (u.role === 'telepro' && etapes.indexOf(etape) > etapes.indexOf('Visite programmée') && etape !== 'Perdu / refusé') throw new Error('Cette étape est réservée à la direction.');
+    if (etape !== 'Perdu / refusé' && d.zone === 'H3' && etapes.indexOf(etape) >= etapes.indexOf('Qualifié')) throw new Error('Zone H3 : dossier non pris en charge.');
+    const ancienne = d.etape;
+    d.etape = etape; d.dateEtape = new Date();
+    if (etape === reglage_('etapePose') && !d.datePose) d.datePose = new Date();
+    if (etapes.indexOf(etape) < etapes.indexOf(reglage_('etapePose'))) d.datePose = '';
+    d.maj = new Date(); d.majPar = u.nom;
+    ecrire_('Dossiers', d._ligne, d);
+    journal_(u, 'étape', id, ancienne + ' → ' + etape);
+    return vueDossier_(d);
+  });
+}
+
+/* ---------- Pièces ---------- */
+
+function envoyerPiece(token, id, pieceId, nomFichier, typeMime, base64) {
+  const u = utilisateur_(token);
+  return verrou_(() => {
+    const d = dossiersVisibles_(u).find(x => x.id === id);
+    if (!d) throw new Error('Dossier introuvable.');
+    const piece = (reglageJson_('pieces') || []).find(p => p.id === pieceId);
+    if (!piece) throw new Error('Pièce inconnue.');
+    if (base64.length > 14000000) throw new Error('Fichier trop lourd (10 Mo maximum).');
+    const racine = DriveApp.getFolderById(reglage_('dossierDrive'));
+    const it = racine.getFoldersByName(d.id);
+    const dossierDrive = it.hasNext() ? it.next() : racine.createFolder(d.id);
+    const f = dossierDrive.createFile(Utilities.newBlob(Utilities.base64Decode(base64), typeMime, pieceId + ' – ' + nomFichier));
+    let p = {}; try { p = JSON.parse(d.pieces || '{}'); } catch (e) { }
+    p[pieceId] = { statut: u.role === 'pdg' ? 'validée' : 'envoyée', fichier: f.getId(), nom: nomFichier, date: fmt_(new Date()), par: u.nom };
+    d.pieces = JSON.stringify(p); d.maj = new Date(); d.majPar = u.nom;
+    ecrire_('Dossiers', d._ligne, d);
+    journal_(u, 'pièce envoyée', id, piece.nom);
+    return vueDossier_(d);
+  });
+}
+
+function statutPiece(token, id, pieceId, statut, motif) {
+  const u = utilisateur_(token);
+  exiger_(u, ['pdg']);
+  return verrou_(() => {
+    const d = lire_('Dossiers').find(x => x.id === id);
+    if (!d) throw new Error('Dossier introuvable.');
+    const piece = (reglageJson_('pieces') || []).find(p => p.id === pieceId);
+    let p = {}; try { p = JSON.parse(d.pieces || '{}'); } catch (e) { }
+    p[pieceId] = Object.assign(p[pieceId] || {}, { statut, motif: motif || '', date: fmt_(new Date()), par: u.nom });
+    d.pieces = JSON.stringify(p); d.maj = new Date(); d.majPar = u.nom;
+    ecrire_('Dossiers', d._ligne, d);
+    if (statut === 'refusée' && d.regieId) {
+      ajouter_('Alertes', { id: uid_('A'), dossierId: id, regieId: d.regieId, message: (piece ? piece.nom : pieceId) + ' refusée pour ' + d.prenom + ' ' + d.nom + (motif ? ' : ' + motif : '') + '. Merci de la renvoyer.', creePar: u.nom, cree: new Date(), vue: false });
+    }
+    journal_(u, 'pièce ' + statut, id, (piece ? piece.nom : pieceId) + (motif ? ' – ' + motif : ''));
+    return vueDossier_(d);
+  });
+}
+
+function lienPiece(token, id, pieceId) {
+  const u = utilisateur_(token);
+  const d = dossiersVisibles_(u).find(x => x.id === id);
+  if (!d) throw new Error('Dossier introuvable.');
+  const p = JSON.parse(d.pieces || '{}')[pieceId];
+  if (!p || !p.fichier) throw new Error('Aucun fichier.');
+  const f = DriveApp.getFileById(p.fichier);
+  return { nom: p.nom, type: f.getMimeType(), base64: Utilities.base64Encode(f.getBlob().getBytes()) };
+}
+
+/* ---------- Appels (télépros) ---------- */
+
+function noterAppel(token, id, resultat, note) {
+  const u = utilisateur_(token);
+  exiger_(u, ['pdg', 'telepro']);
+  return verrou_(() => {
+    const d = dossiersVisibles_(u).find(x => x.id === id);
+    if (!d) throw new Error('Dossier introuvable.');
+    const appels = lire_('Appels');
+    const verif = peutAppeler_(d, appels);
+    if (!verif.ok) throw new Error(verif.raisons.join(' '));
+    ajouter_('Appels', { id: uid_('C'), dossierId: id, date: new Date(), userId: u.id, nom: u.nom, resultat, note: note || '' });
+    if (u.role === 'telepro' && !d.teleproId) { d.teleproId = u.id; }
+    const etapes = reglageJson_('etapes');
+    if (resultat === 'À rappeler' && d.etape === etapes[0]) d.etape = 'À rappeler';
+    if (resultat === 'Qualifié' && etapes.indexOf(d.etape) < etapes.indexOf('Qualifié')) d.etape = 'Qualifié';
+    if (['Pas intéressé', 'Hors critères', 'Faux numéro', 'Demande à ne plus être appelé'].includes(resultat)) d.etape = 'Perdu / refusé';
+    d.dateEtape = new Date(); d.maj = new Date(); d.majPar = u.nom;
+    ecrire_('Dossiers', d._ligne, d);
+    journal_(u, 'appel', id, resultat);
+    return true;
+  });
+}
+
+function historique(token, id) {
+  const u = utilisateur_(token);
+  const d = dossiersVisibles_(u).find(x => x.id === id);
+  if (!d) throw new Error('Dossier introuvable.');
+  const appels = lire_('Appels').filter(a => a.dossierId === id).map(a => ({ date: fmt_(a.date), nom: a.nom, resultat: a.resultat, note: a.note }));
+  const journal = u.role === 'pdg' ? lire_('Journal').filter(j => j.dossierId === id).map(j => ({ date: fmt_(j.date), nom: j.nom, action: j.action, detail: j.detail })) : [];
+  return { appels, journal };
+}
+
+/* ---------- Alertes ---------- */
+
+function creerAlerte(token, dossierId, message) {
+  const u = utilisateur_(token);
+  exiger_(u, ['pdg']);
+  const d = lire_('Dossiers').find(x => x.id === dossierId);
+  if (!d || !d.regieId) throw new Error('Ce dossier n\'est rattaché à aucune régie.');
+  ajouter_('Alertes', { id: uid_('A'), dossierId, regieId: d.regieId, message, creePar: u.nom, cree: new Date(), vue: false });
+  journal_(u, 'alerte régie', dossierId, message);
+  return true;
+}
+
+function alerteVue(token, alerteId) {
+  const u = utilisateur_(token);
+  const a = lire_('Alertes').find(x => x.id === alerteId);
+  if (!a || (u.role === 'regie' && a.regieId !== u.regieId)) return false;
+  if (u.role === 'regie' && !a.vue) { a.vue = true; a.vueLe = new Date(); ecrire_('Alertes', a._ligne, a); }
+  if (u.role === 'pdg') { a.resolue = true; ecrire_('Alertes', a._ligne, a); }
+  return true;
+}
+
+/* ---------- Direction : comptes et régies ---------- */
+
+function creerUtilisateur(token, data) {
+  const u = utilisateur_(token);
+  exiger_(u, ['pdg']);
+  return verrou_(() => {
+    const email = String(data.email || '').trim().toLowerCase();
+    if (!data.nom || !/^\S+@\S+\.\S+$/.test(email)) throw new Error('Nom et email obligatoires.');
+    if (!['pdg', 'telepro', 'regie'].includes(data.role)) throw new Error('Rôle inconnu.');
+    if (data.role === 'regie' && !data.regieId) throw new Error('Choisissez la régie de ce compte.');
+    if (lire_('Utilisateurs').some(x => String(x.email).toLowerCase() === email)) throw new Error('Cet email a déjà un compte.');
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    const n = { id: uid_('U'), nom: data.nom, email, role: data.role, regieId: data.role === 'regie' ? data.regieId : '', actif: true, codeActivation: code, codeExpire: new Date(Date.now() + 7 * 86400000), echecs: 0, cree: new Date() };
+    ajouter_('Utilisateurs', n);
+    journal_(u, 'compte créé', '', data.nom + ' (' + data.role + ')');
+    return { code, id: n.id };
+  });
+}
+
+function nouveauCode(token, userId) {
+  const u = utilisateur_(token);
+  exiger_(u, ['pdg']);
+  return verrou_(() => {
+    const c = lire_('Utilisateurs').find(x => x.id === userId);
+    if (!c) throw new Error('Compte introuvable.');
+    c.codeActivation = String(Math.floor(100000 + Math.random() * 900000));
+    c.codeExpire = new Date(Date.now() + 7 * 86400000);
+    c.hash = ''; c.sel = '';
+    ecrire_('Utilisateurs', c._ligne, c);
+    lire_('Sessions').filter(s => s.userId === userId && new Date(s.expire) > new Date()).forEach(s => { s.expire = new Date(); ecrire_('Sessions', s._ligne, s); CacheService.getScriptCache().remove('s_' + s.token); });
+    journal_(u, 'nouveau code', '', c.nom);
+    return c.codeActivation;
+  });
+}
+
+function activerUtilisateur(token, userId, actif) {
+  const u = utilisateur_(token);
+  exiger_(u, ['pdg']);
+  if (userId === u.id && !actif) throw new Error('Vous ne pouvez pas désactiver votre propre compte.');
+  return verrou_(() => {
+    const c = lire_('Utilisateurs').find(x => x.id === userId);
+    c.actif = !!actif;
+    ecrire_('Utilisateurs', c._ligne, c);
+    if (!actif) lire_('Sessions').filter(s => s.userId === userId).forEach(s => CacheService.getScriptCache().remove('s_' + s.token));
+    journal_(u, actif ? 'compte réactivé' : 'compte désactivé', '', c.nom);
+    return true;
+  });
+}
+
+function changerMotDePasse(token, ancien, nouveau) {
+  const u = utilisateur_(token);
+  return verrou_(() => {
+    if (hacher_(ancien, u.sel) !== u.hash) throw new Error('Mot de passe actuel incorrect.');
+    const err = mdpValide_(nouveau); if (err) throw new Error(err);
+    u.sel = Utilities.getUuid(); u.hash = hacher_(nouveau, u.sel);
+    ecrire_('Utilisateurs', u._ligne, u);
+    journalConnexion_(u, 'mot de passe changé', '');
+    return true;
+  });
+}
+
+function enregistrerRegie(token, data) {
+  const u = utilisateur_(token);
+  exiger_(u, ['pdg']);
+  return verrou_(() => {
+    if (!data.nom) throw new Error('Nom de la régie obligatoire.');
+    if (data.id) {
+      const r = lire_('Regies').find(x => x.id === data.id);
+      Object.assign(r, { nom: data.nom, contact: data.contact || '', telephone: data.telephone || '', email: data.email || '', actif: data.actif !== false });
+      ecrire_('Regies', r._ligne, r);
+      return r.id;
+    }
+    const r = { id: uid_('R'), nom: data.nom, contact: data.contact || '', telephone: data.telephone || '', email: data.email || '', actif: true, cree: new Date() };
+    ajouter_('Regies', r);
+    journal_(u, 'régie créée', '', data.nom);
+    return r.id;
+  });
+}
+
+function commissionsMois(token, regieId, mois) {
+  const u = utilisateur_(token);
+  if (u.role === 'regie') regieId = u.regieId; else exiger_(u, ['pdg']);
+  return commissionsRegie_(regieId, lire_('Dossiers'), mois);
+}
+
+function enregistrerReglage(token, cle, valeur) {
+  const u = utilisateur_(token);
+  exiger_(u, ['pdg']);
+  if (!REGLAGES_DEFAUT.some(r => r[0] === cle)) throw new Error('Réglage inconnu.');
+  if (cle !== 'etapePose' && cle !== 'formulaireActif') JSON.parse(valeur);
+  setReglage_(cle, valeur);
+  journal_(u, 'réglage modifié', '', cle);
+  return true;
+}
+
+/** Ménage quotidien des sessions expirées (à lancer par un déclencheur). */
+function menage() {
+  const sh = sh_('Sessions');
+  const lignes = lire_('Sessions').filter(s => new Date(s.expire) < new Date()).map(s => s._ligne).reverse();
+  lignes.forEach(l => sh.deleteRow(l));
+}
+
+/* ---------- Tests (à lancer depuis l'éditeur, sur une copie) ---------- */
+function _testsRegles() {
+  const ok = (c, m) => { if (!c) throw new Error('Échec : ' + m); };
+  ok(departement_('27000') === '27', 'dep 27');
+  ok(departement_('20000') === '2A' && departement_('20200') === '2B', 'Corse');
+  ok(zone_('13') === 'H3' && zone_('60') === 'H1/H2', 'zones');
+  ok(couleur_('27', 1, 17000) === 'bleu', 'bleu');
+  ok(couleur_('27', 1, 20000) === 'jaune', 'jaune');
+  ok(couleur_('27', 1, 30000) === 'violet', 'violet');
+  ok(couleur_('27', 1, 40000) === 'rose', 'rose');
+  ok(couleur_('75', 6, 63000) === 'bleu', 'IDF 6 pers');
+  return 'Tous les tests passent.';
+}
