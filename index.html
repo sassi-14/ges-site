@@ -40,6 +40,10 @@ nav{display:flex;gap:22px;margin-left:auto;font-weight:600;font-size:15px}
 nav a{text-decoration:none;opacity:.9}nav a:hover{opacity:1;text-decoration:underline;text-underline-offset:6px}
 header .btn{min-height:44px;padding:0 18px;font-size:14.5px}
 @media(max-width:860px){nav{display:none}header .btn{margin-left:auto}}
+header .btn{white-space:nowrap}
+.logo{flex:none}
+@media(max-width:350px){header .btn{padding:0 10px;font-size:12.5px}}
+@media(max-width:420px){.logo small{display:none}header .w{gap:12px}header .btn{padding:0 14px;font-size:13.5px}}
 </style>
 <header><div class="w">
   <a class="logo" href="#haut" aria-label="GES, Groupe Énergie Solution, accueil">
@@ -58,12 +62,15 @@ header .btn{min-height:44px;padding:0 18px;font-size:14.5px}
 .hero .txt{padding-bottom:56px}
 .hero .ctas{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 22px}
 .puces{list-style:none;padding:0;margin:0;display:grid;gap:8px;color:#d4e1ec;font-size:15.5px}
-.puces li::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--vert);margin-right:10px}
+.puces li{position:relative;padding-left:22px}
+.puces li::before{content:"";position:absolute;left:0;top:.55em;width:10px;height:10px;border-radius:50%;background:var(--vert)}
 .maison{position:relative}
 .maison svg{display:block;width:100%;height:auto}
 .zonec{cursor:pointer}.zonec:hover .hl{opacity:.3}.zonec.on .hl{opacity:.45}
 .hl{opacity:0;transition:opacity .2s}
 .tag{font:700 13px Montserrat,sans-serif}
+.maison .tag{paint-order:stroke;stroke:#123A5A;stroke-width:4px;stroke-linejoin:round}
+@media(max-width:560px){.maison .tag{font-size:21px;stroke-width:6px}}
 @media(max-width:860px){.hero .w{grid-template-columns:minmax(0,1fr)}.hero .txt{padding-bottom:0}}
 </style>
 <section class="hero" id="haut">
@@ -98,7 +105,7 @@ header .btn{min-height:44px;padding:0 18px;font-size:14.5px}
         <!-- PAC extérieure -->
         <g class="zonec" data-z="air-eau"><rect x="566" y="330" width="120" height="78" rx="8" fill="#fff" stroke="#123A5A" stroke-width="4"/><circle cx="610" cy="369" r="27" fill="#e5edf3" stroke="#123A5A" stroke-width="4"/><path d="M610 344 v50 M585 369 h50 M592 351 l36 36 M628 351 l-36 36" stroke="#123A5A" stroke-width="3"/><rect x="650" y="342" width="26" height="54" rx="3" fill="#123A5A"/><rect class="hl" x="560" y="324" width="132" height="90" rx="10" fill="#F39A2B" opacity="0"/><text class="tag" x="626" y="316" text-anchor="middle" fill="#fff">Pompe à chaleur</text></g>
         <!-- arbre -->
-        <circle cx="690" cy="250" r="36" fill="#5BAA46"/><rect x="684" y="276" width="12" height="40" fill="#5BAA46"/>
+        <circle cx="684" cy="214" r="28" fill="#5BAA46"/><rect x="679" y="236" width="10" height="54" fill="#5BAA46"/>
       </svg>
     </div>
   </div>
@@ -119,6 +126,7 @@ header .btn{min-height:44px;padding:0 18px;font-size:14.5px}
 .liste{display:grid;gap:8px}
 .liste button{all:unset;cursor:pointer;display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:14px;font:700 16px Montserrat,sans-serif;color:var(--ink);border:2px solid var(--ligne);min-height:44px}
 .liste button span{width:14px;height:14px;border-radius:50%;flex:none}
+.liste button{min-width:0;overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}
 .liste button[aria-selected=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
 .liste button:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
 .fiche{background:var(--fond);border-radius:24px;padding:36px;min-height:100%}
@@ -127,6 +135,7 @@ header .btn{min-height:44px;padding:0 18px;font-size:14.5px}
 .fiche .pour span{background:var(--carte);border:1px solid var(--ligne);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:600}
 .fiche ul{padding-left:20px;margin:0 0 20px}.fiche li{margin-bottom:6px}
 @media(max-width:860px){.sols{grid-template-columns:minmax(0,1fr)}.liste{grid-template-columns:repeat(2,minmax(0,1fr))}.fiche{padding:24px}}
+@media(max-width:560px){.liste{grid-template-columns:minmax(0,1fr)}.liste button{font-size:15px;padding:12px 16px;gap:12px;line-height:1.25;-webkit-hyphens:manual;hyphens:manual}.liste button span{width:12px;height:12px}}
 </style>
 <section class="sec" id="solutions"><div class="w">
   <h2>Nos solutions</h2>
@@ -190,12 +199,13 @@ header .btn{min-height:44px;padding:0 18px;font-size:14.5px}
 .trois div{background:var(--carte);border-radius:20px;padding:26px;border:1px solid var(--ligne)}
 .trois h3{font-size:20px}.trois p{color:var(--doux);margin:0}
 .note{margin-top:22px;font-size:14px;color:var(--doux)}
-@media(max-width:860px){.trois{grid-template-columns:minmax(0,1fr)}}
+.trois.deuxc{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:860px){.trois,.trois.deuxc{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="sec aides" id="aides"><div class="w">
   <h2>Les aides, on s'en occupe</h2>
   <p class="intro">Le montant dépend de vos revenus, de votre logement et des travaux. On le calcule avec vous lors de la visite, et il apparaît noir sur blanc sur le devis.</p>
-  <div class="trois" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+  <div class="trois deuxc">
     <div><h3>Primes CEE</h3><p>Les certificats d'économies d'énergie, pour les particuliers comme pour les professionnels. Déduites directement du devis.</p></div>
     <div><h3>Éco-prêt à taux zéro</h3><p>Un prêt sans intérêts auprès de votre banque pour financer le reste à charge, sans condition de revenus.</p></div>
   </div>
@@ -249,6 +259,7 @@ header .btn{min-height:44px;padding:0 18px;font-size:14.5px}
 .form-sec .intro{color:#c7d6e3}
 form{background:var(--bg);color:var(--ink);border-radius:24px;padding:30px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 label{display:grid;gap:6px;font-weight:600;font-size:15px}
+label .aide{font-weight:400;font-size:13.5px;color:var(--doux)}
 input,select,textarea{font:16px Figtree,sans-serif;padding:12px 14px;border-radius:12px;border:2px solid var(--ligne);background:var(--bg);color:var(--ink);min-height:48px;width:100%}
 .plein{grid-column:1/-1}
 .ok{font-weight:400;display:flex;gap:10px;align-items:flex-start}.ok input{min-height:0;width:22px;height:22px;flex:none;margin-top:2px}
@@ -270,7 +281,7 @@ input,select,textarea{font:16px Figtree,sans-serif;padding:12px 14px;border-radi
     <label>Code postal<input id="cp" inputmode="numeric" maxlength="5" autocomplete="postal-code" required></label>
     <label>Surface chauffée (m²)<input id="surf" inputmode="numeric" maxlength="4"></label>
     <label>Personnes dans le foyer<select id="pers"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
-    <label class="plein">Revenu fiscal de référence du foyer (€)<input id="rfr" inputmode="numeric" placeholder="Il figure sur la 1re page de votre avis d'impôt"></label>
+    <label class="plein">Revenu fiscal de référence du foyer (€)<input id="rfr" inputmode="numeric" placeholder="Ex : 24 500" aria-describedby="rfr-aide"><small id="rfr-aide" class="aide">Il figure sur la 1re page de votre avis d'impôt.</small></label>
     <label class="plein">Votre message (facultatif)<textarea id="msg" rows="3"></textarea></label>
     <label class="ok plein"><input type="checkbox" id="accord" required> J'accepte d'être recontacté par GES au sujet de ma demande. Mes données ne sont utilisées que pour traiter cette demande.</label>
     <div class="plein"><button class="btn btn-o" type="submit">Envoyer ma demande</button></div>
@@ -290,7 +301,7 @@ footer ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
   <div><a class="logo" href="#haut" style="color:#fff;text-decoration:none"><b style="font:900 28px Montserrat,sans-serif">GES</b></a><p style="margin-top:10px">Groupe Énergie Solution : pompes à chaleur et isolation pour particuliers et professionnels, partout en France hors pourtour méditerranéen.</p></div>
   <div><h3>Solutions</h3><ul id="fsol"></ul></div>
   <div><h3>Contact</h3><ul><li>contact@gesenergie.fr</li><li><a href="#etude">Demander une étude</a></li><li><a href="https://france-renov.gouv.fr" rel="noopener">France Rénov'</a></li></ul></div>
-  <p class="legal">GES – Groupe Énergie Solution · SIREN 930 601 737 · modifications en cours d'enregistrement · mentions légales complètes, assurance décennale et qualifications publiées dès réception du nouveau Kbis. Travaux réalisés par des entreprises qualifiées RGE, nommées sur chaque devis. Maquette, non publiée.</p>
+  <p class="legal">GES – Groupe Énergie Solution · SIREN 930 601 737 · modifications en cours d'enregistrement · mentions légales complètes, assurance décennale et qualifications publiées dès réception du nouveau Kbis. Travaux réalisés par des entreprises qualifiées RGE, nommées sur chaque devis.</p>
 </div></footer>
 
 <script>
