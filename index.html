@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self' mailto:; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>GES – Groupe Énergie Solution</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3">
 <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png?v=3">
@@ -284,6 +286,7 @@ input,select,textarea{font:16px Figtree,sans-serif;padding:12px 14px;border-radi
     <label class="plein">Revenu fiscal de référence du foyer (€)<input id="rfr" inputmode="numeric" placeholder="Ex : 24 500" aria-describedby="rfr-aide"><small id="rfr-aide" class="aide">Il figure sur la 1re page de votre avis d'impôt.</small></label>
     <label class="plein">Votre message (facultatif)<textarea id="msg" rows="3"></textarea></label>
     <label class="ok plein"><input type="checkbox" id="accord" required> J'accepte d'être recontacté par GES au sujet de ma demande. Mes données ne sont utilisées que pour traiter cette demande.</label>
+    <div class="plein" style="position:absolute;left:-9999px" aria-hidden="true"><label>Ne pas remplir<input id="site_web" tabindex="-1" autocomplete="off"></label></div>
     <div class="plein"><button class="btn btn-o" type="submit">Envoyer ma demande</button></div>
     <p id="err" class="plein" role="alert" style="margin:0;color:#c0392b;font-weight:600"></p>
   </form>
@@ -352,24 +355,15 @@ $('#f').addEventListener('submit',e=>{
  if(err.length)return;
  const cp=$('#cp').value.trim(),dep=cp.startsWith('20')?'2A':cp.slice(0,2);
  const H3=['06','11','13','2A','2B','30','34','66','83'];
- const IDF=['75','77','78','91','92','93','94','95'];
- // Plafonds de revenus 2026 (grille bleu/jaune/violet ; au-dessus = rose, non pris) : 1 à 5 personnes, puis par personne en plus
- const P=IDF.includes(dep)?[40851,60051,71846,84562,96817,12257]:[31185,45842,55196,64550,73907,9357];
- const n=+$('#pers').value,rfr=+$('#rfr').value.replace(/\D/g,'');
- const plafond=n<=5?P[n-1]:P[4]+(n-5)*P[5];
- let txt;
- if(H3.includes(dep))txt="Merci pour votre demande. Nous n'intervenons pas encore dans votre département : nous ne pourrons pas vous accompagner pour le moment.";
- else if(rfr>0&&rfr>plafond)txt="Merci pour votre demande. D'après le revenu indiqué, votre foyer dépasse les plafonds de revenus que nous prenons en charge : nous ne pouvons pas vous proposer d'accompagnement pour le moment.";
- else txt="Demande enregistrée. Un conseiller GES vous rappelle pour fixer la visite technique.";
- const ok=txt.startsWith('Demande');
- if(ok){
-  const v=id=>{const e=document.getElementById(id);return e?(e.options?e.options[e.selectedIndex].text:e.value).trim():''};
-  const corps=['Nom : '+v('nom'),'Téléphone : '+v('tel'),'Email : '+v('mail'),'Code postal : '+v('cp'),'Logement : '+v('type'),'Surface chauffée : '+v('surf'),'Personnes au foyer : '+v('pers'),'Revenu fiscal : '+v('rfr'),'Projet : '+v('projet'),'Message : '+v('msg')].join('\n');
-  location.href='mailto:contact@gesenergie.fr?subject='+encodeURIComponent('Demande d\'étude – '+v('nom')+' ('+cp+')')+'&body='+encodeURIComponent(corps);
-  txt="Votre messagerie s'ouvre avec votre demande déjà remplie : il vous reste à cliquer sur « Envoyer ». Si rien ne s'ouvre, écrivez-nous à contact@gesenergie.fr.";
- }
- const m=document.createElement('p');m.id='merci';m.textContent=txt;
- $('#f').replaceChildren(m);
+ const v=id=>{const e=document.getElementById(id);return e?(e.options?e.options[e.selectedIndex].text:e.value).trim():''};
+ const merci=t=>{const m=document.createElement('p');m.id='merci';m.textContent=t;$('#f').replaceChildren(m)};
+ if(H3.includes(dep)){merci("Merci pour votre demande. Nous n'intervenons pas encore dans votre département : nous ne pourrons pas vous accompagner pour le moment.");return}
+ const nomComplet=v('nom').split(/\s+/);
+ const donnees={nom:v('nom'),telephone:v('tel'),email:v('mail'),cp,type:v('type'),projet:v('projet'),surface:v('surf'),personnes:v('pers'),rfr:v('rfr'),message:v('msg'),consentement:'oui',site_web:v('site_web'),page:location.pathname};
+ const bouton=$('#f').querySelector('button[type=submit]');bouton.disabled=true;bouton.textContent='Envoi…';
+ fetch('https://script.google.com/macros/s/AKfycby51W5IG485E3HkrtPj7F44sRvcjamv1TQpw25dXV7lk7QZtCoVomCQVRW-aEQbEmg/exec',{method:'POST',body:new URLSearchParams(donnees),credentials:'omit',redirect:'follow'})
+  .then(r=>r.json()).then(r=>{if(!r.ok)throw new Error(r.erreur||'');merci("Demande enregistrée. Un conseiller GES vous rappelle pour fixer la visite technique.")})
+  .catch(()=>{bouton.disabled=false;bouton.textContent='Envoyer ma demande';$('#err').textContent="L'envoi n'a pas marché. Réessayez, ou écrivez-nous à contact@gesenergie.fr."});
 });
 }
 </script>
