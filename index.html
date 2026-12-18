@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self' mailto:; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self' mailto:; frame-src 'none'; object-src 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>GES – Groupe Énergie Solution</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3">
@@ -308,6 +308,7 @@ footer ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
 </div></footer>
 
 <script>
+if(window.top!==window.self){document.documentElement.style.display='none';try{window.top.location=window.location.href}catch(e){}}
 {
 const S=[
  {id:'air-eau',n:'Pompe à chaleur air/eau',c:'#F39A2B',p:['Maison','Tertiaire'],t:"Elle remplace une chaudière fioul, gaz ou électrique et alimente vos radiateurs ou votre plancher chauffant, ainsi que l'eau chaude.",l:["Dimensionnée d'après une vraie étude thermique de votre logement","Garde vos radiateurs existants dans la plupart des cas","Compatible avec les primes CEE"]},
